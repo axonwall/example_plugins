@@ -1,0 +1,41 @@
+# Example plugins CI
+#
+# This repo is SHA-256 (created 2026-12-07), so checkout MUST be v6:
+# actions/checkout@v4 performs a plain SHA-1 `git init` before fetching
+# and fails on a SHA-256 repository. Do not downgrade this.
+#
+# Mirrors the official axonwall/plugins CI (validate catalog, run
+# validator tests), plus the example plugin's tests. The official repo
+# does not run plugin tests in CI (no TypeScript toolchain there); this
+# repo installs vitest on demand just for the demo plugin's tests, so
+# the example is verified end to end here.
+name: Example Plugins CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    name: Validate catalog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Validate catalog and check catalog.json is in sync
+        run: node scripts/validate-catalog.mjs --check
+
+      - name: Run validator tests
+        run: node --test scripts/validate-catalog.test.mjs
+
+      - name: Run example plugin tests
+        run: |
+          npm install --no-save --no-audit --no-fund vitest@3
+          npx vitest run plugins/example-hello/compile/example-hello.test.ts plugins/example-hello/tests/manifest.test.ts
